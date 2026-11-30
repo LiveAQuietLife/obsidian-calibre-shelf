@@ -116,6 +116,8 @@ All settings show up in Obsidian's settings search.
 
 - **No network requests.** The only outside links are to Calibre's website (in Help and settings) and `calibre://` links to the Calibre desktop app.
 - **Writes**: only literature notes (create, and replace the marked highlights section with `Vault.process`, plus `calibre-id` via `FileManager.processFrontMatter`) and the starter template when asked. Nothing in the Calibre library is ever written.
+- **Vault-wide file lists**: `vault.getFiles()` runs only to find Calibre libraries (folders holding `metadata.db`), and `vault.getMarkdownFiles()` to match literature notes to books by their `calibre-id` or title. Neither reads any file's contents beyond the properties Obsidian has already cached.
+- **Clipboard**: only when you ask. "Copy list" on the shelf, and "Copy link to book" and "Copy citation" in a book's menu, write text with `navigator.clipboard.writeText`. The plugin never reads the clipboard.
 - **Desktop only** (`isDesktopOnly: true`). It uses Electron's `shell.openExternal` for `calibre://` links and `shell.openPath` for opening a book in the default app (it reports failures, so the user gets a notice when no app opens a format).
 - **Undocumented Obsidian features**, each with a fallback:
   - `app.showInFolder(path)`: "Show in system explorer" in a book's menu (otherwise a notice).
