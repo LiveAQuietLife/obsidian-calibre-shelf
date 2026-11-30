@@ -112,6 +112,10 @@ Opens Calibre at the book, using Calibre's `calibre://` links. Calibre names a l
 
 All settings show up in Obsidian's settings search.
 
+## Reporting problems and ideas
+
+Open an [issue](https://github.com/LiveAQuietLife/obsidian-calibre-shelf/issues/new/choose): something isn't working, a question, or a suggestion. A made-up book title that shows the problem is as good as a real one, so there's no need to share anything private.
+
 ## Notes for reviewers
 
 - **No network requests.** The only outside links are to Calibre's website (in Help and settings) and `calibre://` links to the Calibre desktop app.
