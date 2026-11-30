@@ -1,6 +1,6 @@
 {
   "name": "calibre-shelf",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Search and browse a Calibre library stored inside the vault, without opening Calibre.",
   "private": true,
   "type": "module",

@@ -26,7 +26,7 @@ const manifest = {
   name: "Calibre Shelf",
   version,
   minAppVersion: "1.5.0",
-  description: "Search and browse a Calibre library stored inside the vault, without opening Calibre.",
+  description: "Browse and search a Calibre library kept in your vault. Open books, see their details, and create literature notes with your highlights from Finally A Reader or Calibre's viewer.",
   author: "LiveAQuietLife",
   isDesktopOnly: true,
 };

@@ -39,4 +39,22 @@ function openInCalibre(plugin, book) {
   window.open(url);
 }
 
-export { libraryId, calibreUrl, openInCalibre };
+// ---------- the sync reminder ----------
+// Calibre's FAQ: don't run a file-syncing tool and Calibre at the same time; Google Drive loses data.
+const CALIBRE_SYNC_FAQ = "https://manual.calibre-ebook.com/faq.html#i-am-getting-errors-with-my-calibre-library-on-a-networked-drive-nas";
+const SYNC_WARNING = "Syncing your vault also syncs your Calibre library. Calibre advises against running a sync tool while Calibre is open, as the library can be corrupted, and says Google Drive loses data. Pause syncing while Calibre is open, edit in Calibre on one computer only, and keep backups.";
+
+/** The sync reminder with a link to Calibre's advice. `onDismiss` adds a "Got it" button. */
+function syncWarning(parent, onDismiss) {
+  const box = parent.createDiv({ cls: "cs-sync-warning" });
+  const p = box.createEl("p");
+  p.appendText(SYNC_WARNING + " ");
+  p.createEl("a", { text: "Calibre's advice", href: CALIBRE_SYNC_FAQ });
+  if (onDismiss) {
+    const ok = box.createEl("button", { text: "Got it" });
+    ok.onclick = () => { box.remove(); onDismiss(); };
+  }
+  return box;
+}
+
+export { libraryId, calibreUrl, openInCalibre, syncWarning, SYNC_WARNING, CALIBRE_SYNC_FAQ };

@@ -224,3 +224,10 @@
 .calibre-shelf .cs-note-badge svg { width: 13px; height: 13px; }
 .calibre-shelf .cs-row .cs-open-badge, .calibre-shelf .cs-row .cs-note-badge { position: absolute; }
 .cs-popover .cs-pop-extra { border-bottom: 1px solid var(--background-modifier-border); margin-bottom: 4px; padding-bottom: 6px; }
+
+/* sync reminder (shelf banner, settings, "no library" screen) */
+.cs-sync-warning { display: flex; align-items: flex-start; gap: 10px; padding: 8px 12px; margin: 0 0 12px;
+  border-left: 3px solid var(--color-orange); background: var(--background-secondary); border-radius: var(--radius-s);
+  font-size: var(--font-ui-small); color: var(--text-normal); text-align: left; }
+.cs-sync-warning p { margin: 0; flex: 1; }
+.cs-sync-warning button { flex-shrink: 0; }

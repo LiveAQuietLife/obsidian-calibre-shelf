@@ -3,6 +3,10 @@ import { ItemView, Notice, debounce, setIcon } from "obsidian";
 import { VIEW_TYPE, ICON } from "./constants.js";
 import { fold, parseQuery, FIELD_ALIASES, OR_FIELDS, matchQuery, matchToken, filterToken } from "./query.js";
 import { allFilters } from "./filters.js";
+import { syncWarning } from "./calibre.js";
+
+// Sorts titles and authors: case- and accent-insensitive, numbers in order ("Vol. 2" before "Vol. 10").
+const COLLATOR = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
 import { stars, bookMenu, BookModal, HelpModal } from "./modals.js";
 
 // ---------- main view ----------
@@ -73,6 +77,8 @@ class ShelfView extends ItemView {
     this.facetsEl = body.createDiv("cs-facets");
     const main = body.createDiv("cs-main");
     this.openEl = main.createDiv("cs-open-strip");
+    // The sync reminder, until dismissed (also in settings, Help and the "no library" screen).
+    if (!s.syncWarningDismissed) syncWarning(main, () => { s.syncWarningDismissed = true; void this.plugin.saveSettings(); });
     this.statusEl = main.createDiv("cs-status");
     this.resultsEl = main.createDiv("cs-results");
     this.applyFacetVisibility();
@@ -169,7 +175,7 @@ class ShelfView extends ItemView {
     const books = this.filterBooks(this.tokens());
     const [key, dir] = this.plugin.settings.sort.split("-");
     const mul = dir === "desc" ? -1 : 1;
-    const cmpStr = (a, b) => a.localeCompare(b, undefined, { sensitivity: "base", numeric: true });
+    const cmpStr = COLLATOR.compare; // one collator: localeCompare with options builds a new one per call (slow on big libraries)
     const getters = {
       added: (b) => (b.added ? b.added.getTime() : 0),
       year: (b) => (b.published ? b.published.getTime() : (dir === "desc" ? -Infinity : Infinity)),
@@ -397,6 +403,7 @@ class ShelfView extends ItemView {
     else {
       box.createEl("p", { text: "No Calibre library found in this vault." });
       box.createEl("p", { cls: "cs-muted", text: "Calibre Shelf shows a Calibre library kept inside your vault. To move yours there: in Calibre, click the library button (\"Switch/create library\"), choose \"Move current library to new location\", and pick a folder inside your vault. Calibre still does all the editing; the shelf only reads the library." });
+      syncWarning(box);
     }
 
     if (found.length) {

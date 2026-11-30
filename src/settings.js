@@ -1,6 +1,6 @@
 // Calibre Shelf — settings.js
 import { PluginSettingTab, Setting, normalizePath } from "obsidian";
-import { libraryId } from "./calibre.js";
+import { libraryId, syncWarning } from "./calibre.js";
 import { findLibraries } from "./library.js";
 import { TOKEN_HELP, DEFAULT_TEMPLATE } from "./notes.js";
 
@@ -37,6 +37,7 @@ class ShelfSettings extends PluginSettingTab {
         await save();
       }))
       .addButton((b) => b.setButtonText("Reload").onClick(() => this.plugin.reload(true)));
+    syncWarning(containerEl);
 
     new Setting(containerEl).setName("Show in Calibre").setHeading();
     const idSetting = new Setting(containerEl)

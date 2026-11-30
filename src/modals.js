@@ -2,7 +2,7 @@
 import { Modal, FuzzySuggestModal, Notice, Menu, sanitizeHTMLToDom, Platform } from "obsidian";
 import { VIEW_TYPE } from "./constants.js";
 import { filterToken } from "./query.js";
-import { openInCalibre } from "./calibre.js";
+import { openInCalibre, SYNC_WARNING, CALIBRE_SYNC_FAQ } from "./calibre.js";
 import { findNote, literatureNote, refreshHighlights } from "./notes.js";
 
 function stars(r) {
@@ -207,6 +207,9 @@ class HelpModal extends Modal {
     c.createEl("p", { text: "The filter buttons under the search box add these for you. Picks from a list match exactly (written as tag:=…). Several formats, authors or publishers mean \"any of these\"; several tags mean \"all of these\". The side-panel button on the left shows the same lists as a column." });
     c.createEl("p", { text: "Click a book for details, Ctrl/Cmd-click to open it, right-click for more options. The command \"Calibre Shelf: Find a book…\" works from anywhere." });
     c.createEl("p", { text: "Literature notes: \"Create literature note\" in a book's details makes a note from your template, with your highlights. While reading a book (or in its note), the command \"Calibre Shelf: Update highlights in literature note\" refreshes them. Updating replaces only the highlights section, between two hidden %% calibre-shelf:highlights %% markers (visible in Source mode); write your own notes outside it and they're never touched." });
+    const sync = c.createEl("p", { text: "Syncing: " });
+    sync.appendText(SYNC_WARNING + " ");
+    sync.createEl("a", { text: "Calibre's advice", href: CALIBRE_SYNC_FAQ });
     c.createEl("p", { text: "Highlights: Calibre Shelf currently supports highlights from Finally A Reader (recommended) and Calibre's own viewer. Other readers work for reading and for creating notes; their highlights just aren't brought in. Obsidian's built-in PDF viewer has no highlighter." });
   }
   onClose() { this.contentEl.empty(); }

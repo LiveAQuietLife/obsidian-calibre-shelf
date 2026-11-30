@@ -17,6 +17,7 @@ const DEFAULTS = {
   notesFolder: "Literature notes",
   templatePath: "",
   openNoteAfterCreate: true,
+  syncWarningDismissed: false, // the sync reminder banner in the shelf
 };
 
 export { VIEW_TYPE, ICON, BOOK_EXTS, IN_OBSIDIAN, DEFAULTS };
