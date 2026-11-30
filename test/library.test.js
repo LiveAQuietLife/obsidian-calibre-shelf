@@ -38,7 +38,7 @@ const test = async (name, fn) => {
 
   await test("calibreColumns: missing file → null; present file → labels", async () => {
     const files = { "calibre/metadata_db_prefs_backup.json": JSON.stringify({ field_metadata: { "#pages": { label: "pages", is_custom: true } } }) };
-    const app = { vault: { adapter: { exists: async (p) => p in files, read: async (p) => files[p] } } };
+    const app = { vault: { getFileByPath: (p) => (p in files ? { path: p } : null), cachedRead: async (f) => files[f.path] } };
     assert.deepStrictEqual([...await L.calibreColumns(app, "calibre")], ["pages"]);
     assert.strictEqual(await L.calibreColumns(app, "elsewhere"), null);
   });

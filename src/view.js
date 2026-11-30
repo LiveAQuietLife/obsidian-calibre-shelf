@@ -4,10 +4,10 @@ import { VIEW_TYPE, ICON } from "./constants.js";
 import { fold, parseQuery, FIELD_ALIASES, OR_FIELDS, matchQuery, matchToken, filterToken } from "./query.js";
 import { allFilters } from "./filters.js";
 import { syncWarning } from "./calibre.js";
+import { stars, bookMenu, BookModal, HelpModal } from "./modals.js";
 
 // Sorts titles and authors: case- and accent-insensitive, numbers in order ("Vol. 2" before "Vol. 10").
 const COLLATOR = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
-import { stars, bookMenu, BookModal, HelpModal } from "./modals.js";
 
 // ---------- main view ----------
 class ShelfView extends ItemView {
@@ -16,6 +16,8 @@ class ShelfView extends ItemView {
     this.plugin = plugin;
     this.pageSize = 120;
     this.shown = this.pageSize;
+    // The search is saved with the settings once typing pauses, not on every keystroke.
+    this.saveQuery = debounce(() => { void this.plugin.saveSettings(); }, 1500, true);
   }
   getViewType() { return VIEW_TYPE; }
   getDisplayText() { return "Calibre Shelf"; }
@@ -40,7 +42,7 @@ class ShelfView extends ItemView {
     });
     this.searchEl.value = s.query || "";
     const clear = searchWrap.createDiv({ cls: "search-input-clear-button" });
-    clear.onclick = () => { this.searchEl.value = ""; void this.onQuery(); this.searchEl.focus(); };
+    clear.onclick = () => { this.searchEl.value = ""; this.onQuery(); this.searchEl.focus(); };
     this.searchEl.addEventListener("input", debounce(() => this.onQuery(), 150, true));
 
     const help = bar.createEl("button", { cls: "clickable-icon cs-icon-btn", attr: { "aria-label": "Search help" } });
@@ -67,7 +69,7 @@ class ShelfView extends ItemView {
 
     const reload = bar.createEl("button", { cls: "clickable-icon cs-icon-btn", attr: { "aria-label": "Reload library" } });
     setIcon(reload, "refresh-cw");
-    reload.onclick = () => this.plugin.reload(true);
+    reload.onclick = () => { void this.plugin.reload(true); };
 
     // filter dropdowns
     this.filterBarEl = root.createDiv("cs-filterbar");
@@ -87,25 +89,25 @@ class ShelfView extends ItemView {
 
     if (!this.plugin.loaded) {
       this.statusEl.setText("Loading library…");
-      await this.plugin.reload(false); // calls render()
+      await this.plugin.ensureLoaded(); // renders every shelf view when done
     } else this.render();
   }
 
-  onClose() { this.closeDropdown(); return Promise.resolve(); }
+  onClose() { this.closeDropdown(); this.saveQuery.run(); return Promise.resolve(); }
 
   applyFacetVisibility() {
     this.facetsEl.toggleClass("is-hidden", !this.plugin.settings.showFacets);
     this.renderFacets();
   }
 
-  async onQuery() {
+  onQuery() {
     this.plugin.settings.query = this.searchEl.value;
     this.shown = this.pageSize;
     this.renderResults();
     this.renderFilterBar();
     this.renderFacets();
     if (this.dropdown) this.dropdown.redraw();
-    await this.plugin.saveSettings();
+    this.saveQuery();
   }
 
   tokens() { return parseQuery(this.searchEl ? this.searchEl.value : ""); }
@@ -113,7 +115,7 @@ class ShelfView extends ItemView {
   setTokens(toks, extra) {
     const q = toks.map((t) => t.raw).concat(extra ? [extra] : []).join(" ");
     this.searchEl.value = q ? q + " " : "";
-    void this.onQuery();
+    this.onQuery();
   }
 
   /** Is value currently picked (exact, positive) for this field? */
@@ -429,10 +431,11 @@ class ShelfView extends ItemView {
     const books = this.filtered();
     const total = this.plugin.books.length;
     this.statusEl.empty();
-    this.statusEl.setText(books.length === total ? `${total} books` : `${books.length} of ${total} books`);
+    const n = (k) => `${k} book${k === 1 ? "" : "s"}`;
+    this.statusEl.setText(books.length === total ? n(total) : `${books.length} of ${n(total)}`);
     if (this.searchEl.value.trim()) {
       const reset = this.statusEl.createEl("a", { cls: "cs-reset", text: "Clear search" });
-      reset.onclick = () => { this.searchEl.value = ""; void this.onQuery(); };
+      reset.onclick = () => { this.searchEl.value = ""; this.onQuery(); };
       const copy = this.statusEl.createEl("a", { cls: "cs-reset", text: "Copy list" });
       copy.setAttr("aria-label", "Copy these books as a list: title, authors, formats");
       copy.onclick = async () => {
@@ -475,7 +478,7 @@ class ShelfView extends ItemView {
         const kinds = [tabs.some((t) => !t.isNote) && "book", tabs.some((t) => t.isNote) && "note"].filter(Boolean).join(" + ");
         chip.setAttr("title", `${book.title}\nOpen: ${kinds}\n\nClick for details · Ctrl/Cmd-click to go to the tab · Right-click for more`);
         chip.onclick = (e) => {
-          if (e.ctrlKey || e.metaKey) this.plugin.goToTab(tabs[0].leaf);
+          if (e.ctrlKey || e.metaKey) void this.plugin.goToTab(tabs[0].leaf);
           else new BookModal(this.plugin, book, this).open();
         };
         chip.oncontextmenu = (e) => { e.preventDefault(); bookMenu(this.plugin, book).showAtMouseEvent(e); };
@@ -501,7 +504,7 @@ class ShelfView extends ItemView {
 
   bindBook(el, b) {
     el.onclick = (e) => {
-      if (e.ctrlKey || e.metaKey) this.plugin.openFile(this.plugin.bestFile(b));
+      if (e.ctrlKey || e.metaKey) void this.plugin.openFile(this.plugin.bestFile(b));
       else new BookModal(this.plugin, b, this).open();
     };
     el.oncontextmenu = (e) => { e.preventDefault(); bookMenu(this.plugin, b).showAtMouseEvent(e); };

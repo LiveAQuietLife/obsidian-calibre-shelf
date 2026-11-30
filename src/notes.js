@@ -121,27 +121,20 @@ function renderHighlights(sets) {
 
 // ---------- templates ----------
 const DEFAULT_TEMPLATE = `---
-type: source
-source-type:
 title: "{{title}}"
 author: "{{author}}"
 publisher: "{{publisher}}"
 year: {{year}}
 pages: "{{pages}}"
-library: calibre
 calibre-id: {{calibreId}}
 created: {{date:YYYY-MM-DD}}T{{time:HH:mm}}
 aliases:
   - "{{lastName}} {{year}}"
-linked:
 ---
 
 # {{title}}
 
 **Book:** {{bookLink}} · {{calibreMarkdownLink}}
-
-> [!quote]- Cited in
-> ![[Cited In.base#Cited in]]
 
 ## Highlights
 

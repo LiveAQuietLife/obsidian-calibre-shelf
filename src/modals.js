@@ -1,5 +1,5 @@
 // Calibre Shelf — modals.js
-import { Modal, FuzzySuggestModal, Notice, Menu, sanitizeHTMLToDom, Platform } from "obsidian";
+import { Modal, FuzzySuggestModal, Notice, Menu, sanitizeHTMLToDom } from "obsidian";
 import { VIEW_TYPE } from "./constants.js";
 import { filterToken } from "./query.js";
 import { openInCalibre, SYNC_WARNING, CALIBRE_SYNC_FAQ } from "./calibre.js";
@@ -15,19 +15,17 @@ function bookMenu(plugin, b) {
   for (const f of b.files) {
     const inside = plugin.canOpenInObsidian(f);
     menu.addItem((i) => i.setTitle(`Open ${f.extension.toUpperCase()}${inside ? "" : " (default app)"}`)
-      .setIcon(inside ? "book-open" : "external-link").onClick(() => plugin.openFile(f)));
+      .setIcon(inside ? "book-open" : "external-link").onClick(() => { void plugin.openFile(f); }));
   }
   menu.addSeparator();
   const note = findNote(plugin, b);
   menu.addItem((i) => i.setTitle(note ? "Open literature note" : "Create literature note…").setIcon("file-pen-line")
-    .onClick(() => literatureNote(plugin, b)));
+    .onClick(() => { void literatureNote(plugin, b); }));
   if (note) {
     menu.addItem((i) => i.setTitle("Update highlights in note").setIcon("highlighter")
-      .onClick(() => refreshHighlights(plugin, b)));
+      .onClick(() => { void refreshHighlights(plugin, b); }));
   }
-  if (Platform.isDesktopApp) {
-    menu.addItem((i) => i.setTitle("Show in Calibre").setIcon("square-arrow-out-up-right").onClick(() => openInCalibre(plugin, b)));
-  }
+  menu.addItem((i) => i.setTitle("Show in Calibre").setIcon("square-arrow-out-up-right").onClick(() => openInCalibre(plugin, b)));
   menu.addSeparator();
   const best = plugin.bestFile(b);
   if (best) {
@@ -40,10 +38,8 @@ function bookMenu(plugin, b) {
     await navigator.clipboard.writeText(citation(b));
     new Notice("Citation copied");
   }));
-  if (Platform.isDesktopApp) {
-    menu.addItem((i) => i.setTitle("Show in system explorer").setIcon("folder-open")
-      .onClick(() => plugin.showInFolder(best ? best.path : b.folder)));
-  }
+  menu.addItem((i) => i.setTitle("Show in system explorer").setIcon("folder-open")
+    .onClick(() => plugin.showInFolder(best ? best.path : b.folder)));
   return menu;
 }
 
@@ -75,22 +71,20 @@ class BookModal extends Modal {
     const open = this.plugin.openBooks().get(b.id);
     for (const tab of open ? open.tabs : []) {
       const go = actions.createEl("button", { cls: "cs-go-tab", text: tab.isNote ? "Go to open note" : `Go to open ${tab.path.split(".").pop().toUpperCase()}` });
-      go.onclick = () => { this.close(); this.plugin.goToTab(tab.leaf); };
+      go.onclick = () => { this.close(); void this.plugin.goToTab(tab.leaf); };
     }
     for (const f of b.files) {
       const inside = this.plugin.canOpenInObsidian(f);
       const btn = actions.createEl("button", { cls: inside ? "mod-cta" : "", text: `Open ${f.extension.toUpperCase()}` });
       if (!inside) btn.setAttr("aria-label", "Opens in your default app");
-      btn.onclick = () => { this.close(); this.plugin.openFile(f); };
+      btn.onclick = () => { this.close(); void this.plugin.openFile(f); };
     }
     const note = findNote(this.plugin, b);
     const noteBtn = actions.createEl("button", { text: note ? "Open literature note" : "Create literature note" });
     if (note) noteBtn.setAttr("aria-label", note.path);
     noteBtn.onclick = () => { this.close(); void literatureNote(this.plugin, b); };
-    if (Platform.isDesktopApp) {
-      const cal = actions.createEl("button", { text: "Show in Calibre" });
-      cal.onclick = () => { this.close(); openInCalibre(this.plugin, b); };
-    }
+    const cal = actions.createEl("button", { text: "Show in Calibre" });
+    cal.onclick = () => { this.close(); openInCalibre(this.plugin, b); };
     const more = actions.createEl("button", { text: "More…" });
     more.onclick = (e) => bookMenu(this.plugin, b).showAtMouseEvent(e);
 
@@ -101,7 +95,7 @@ class BookModal extends Modal {
       b.authors.forEach((a, i) => {
         if (i) by.appendText(", ");
         const link = by.createEl("a", { text: a });
-        link.onclick = () => this.filterAndClose("author", a);
+        link.onclick = () => { void this.filterAndClose("author", a); };
       });
     }
     if (b.series) right.createDiv({ cls: "cs-muted", text: `${b.series}${b.seriesIndex ? " #" + b.seriesIndex : ""}` });
@@ -126,7 +120,7 @@ class BookModal extends Modal {
       const tags = right.createDiv("cs-tags");
       for (const t of b.tags) {
         const chip = tags.createSpan({ cls: "cs-tag", text: t });
-        chip.onclick = () => this.filterAndClose("tag", t);
+        chip.onclick = () => { void this.filterAndClose("tag", t); };
       }
     }
 
@@ -162,7 +156,7 @@ class BookSuggest extends FuzzySuggestModal {
     ]);
     this.scope.register(["Mod"], "Enter", (e) => {
       const sel = this.chooser && this.chooser.values && this.chooser.values[this.chooser.selectedItem];
-      if (sel) { this.close(); plugin.openFile(plugin.bestFile(sel.item)); }
+      if (sel) { this.close(); void plugin.openFile(plugin.bestFile(sel.item)); }
       return false;
     });
   }
@@ -210,6 +204,7 @@ class HelpModal extends Modal {
     const sync = c.createEl("p", { text: "Syncing: " });
     sync.appendText(SYNC_WARNING + " ");
     sync.createEl("a", { text: "Calibre's advice", href: CALIBRE_SYNC_FAQ });
+    c.createEl("p", { text: "Deleting a literature note: Obsidian may offer to delete the book too (Settings → Files and links → \"Delete attachments when deleting files\"), because the note links to it. Calibre Shelf keeps files in your Calibre library either way. To delete a book, delete it in Calibre." });
     c.createEl("p", { text: "Highlights: Calibre Shelf currently supports highlights from Finally A Reader (recommended) and Calibre's own viewer. Other readers work for reading and for creating notes; their highlights just aren't brought in. Obsidian's built-in PDF viewer has no highlighter." });
   }
   onClose() { this.contentEl.empty(); }

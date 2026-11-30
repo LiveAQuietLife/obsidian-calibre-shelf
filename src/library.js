@@ -128,8 +128,8 @@ const PREFS_FILE = "metadata_db_prefs_backup.json";
 async function calibreColumns(app, libraryPath) {
   const path = `${libraryPath}/${PREFS_FILE}`;
   try {
-    if (!(await app.vault.adapter.exists(path))) return null;
-    return parseColumnList(await app.vault.adapter.read(path));
+    const file = app.vault.getFileByPath(path);
+    return file ? parseColumnList(await app.vault.cachedRead(file)) : null;
   } catch (e) {
     console.warn("Calibre Shelf: could not read", path, e);
     return null;

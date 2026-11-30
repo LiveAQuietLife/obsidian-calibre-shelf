@@ -3,7 +3,7 @@ node_modules/
 
 # Build output: version folders (0.5.2/ …) and main.js. Releases carry main.js, manifest.json and styles.css.
 /[0-9]*.[0-9]*.[0-9]*/
-main.js
+/main.js
 
 # Local backups and working notes
 backups/
@@ -13,6 +13,6 @@ Session handoff*.md
 # Local settings for the build (install path)
 local.config.json
 
-# Planning notes (kept local for now)
+# Planning notes (kept local: decided 2026-11-29)
 Bug list.md
 Calibre Shelf - Design and Future Work.md

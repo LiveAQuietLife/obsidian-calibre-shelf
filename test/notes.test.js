@@ -45,7 +45,7 @@ const test = async (name, fn) => {
         notes: [{ text: "# A loose note", page: 7, position: { x: 0, y: 0.2 } }],
       }),
     };
-    const app = { vault: { adapter: { exists: async (p) => p in files, read: async (p) => files[p] } } };
+    const app = { vault: { getFileByPath: (p) => (p in files ? { path: p } : null), cachedRead: async (f) => files[f.path] } };
     const sets = await N.readAnnotations(app, { files: [pdf] });
     assert.deepStrictEqual(sets[0].items.map((i) => i.page), [3, 7, 12, 12]);
     const md = N.renderHighlights(sets);
@@ -63,7 +63,7 @@ const test = async (name, fn) => {
       "b.epub.annotations.json": JSON.stringify({ highlights: [{ text: "later", epub: { start: [5, 10] } }, { text: "earlier", epub: { start: [3, 999] } }] }),
       "b.annotations.json": JSON.stringify({ highlights: [{ text: "pdf one", rects: [{ page: 1, y: 0 }] }] }),
     };
-    const app = { vault: { adapter: { exists: async (p) => p in files, read: async (p) => files[p] } } };
+    const app = { vault: { getFileByPath: (p) => (p in files ? { path: p } : null), cachedRead: async (f) => files[f.path] } };
     const sets = await N.readAnnotations(app, { files: [{ path: "b.epub", extension: "epub" }, { path: "b.pdf", extension: "pdf" }] });
     const md = N.renderHighlights(sets);
     assert.ok(md.includes("### From the EPUB") && md.includes("### From the PDF"));
@@ -80,7 +80,7 @@ const test = async (name, fn) => {
     const files = { "b.annotations.json": JSON.stringify({ highlights: [{ text: "new one", rects: [{ page: 2, y: 0 }] }] }) };
     const plugin = { app: {
       vault: {
-        adapter: { exists: async (p) => p in files, read: async (p) => files[p] },
+        getFileByPath: (p) => (p in files ? { path: p } : null), cachedRead: async (f) => files[f.path],
         process: async (f, fn) => { notes[f.name] = fn(notes[f.name]); },
       },
       fileManager: { processFrontMatter: async () => {} },

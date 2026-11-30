@@ -3,7 +3,7 @@
 //   calibre://show-book/<library-id>/<book-id>
 // The library id is the library folder's name ("calibre" here). Calibre writes
 // names with characters other than letters, digits, - and _ as "_hex_-<hex>".
-import { Notice, Platform } from "obsidian";
+import { Notice } from "obsidian";
 import { shell } from "electron";
 
 function encodeLibraryId(name) {
@@ -30,13 +30,13 @@ function openInCalibre(plugin, book) {
     return;
   }
   const url = calibreUrl(plugin, book);
-  if (Platform.isDesktopApp) {
-    try {
-      void shell.openExternal(url);
-      return;
-    } catch { /* fall through */ }
-  }
-  window.open(url);
+  const failed = (e) => {
+    console.warn("Calibre Shelf: could not open", url, e);
+    new Notice("Couldn't open Calibre. Is it installed on this computer?");
+  };
+  try {
+    shell.openExternal(url).catch(failed);
+  } catch (e) { failed(e); }
 }
 
 // ---------- the sync reminder ----------

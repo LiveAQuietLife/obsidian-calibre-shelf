@@ -24,7 +24,7 @@ const meta = (entry) => `<meta name="calibre:annotation" content="${esc(JSON.str
 const hl = (uuid, text, spine, cfi, extra = {}) => ({ type: "highlight", uuid, highlighted_text: text, spine_index: spine, start_cfi: cfi,
   toc_family_titles: ["Part I", `Chapter ${spine}`], timestamp: "2026-08-01T00:00:00.000Z", ...extra });
 const opf = (...entries) => `<?xml version="1.0"?><package><metadata>\n<meta name="calibre:timestamp" content="x"/>\n${entries.map(meta).join("\n")}\n</metadata></package>`;
-const appWith = (files) => ({ vault: { adapter: { exists: async (p) => p in files, read: async (p) => files[p] } } });
+const appWith = (files) => ({ vault: { getFileByPath: (p) => (p in files ? { path: p } : null), cachedRead: async (f) => files[f.path] } });
 
 (async () => {
   await test("Calibre viewer: one copy per uuid, newest wins, removed and bookmarks dropped", () => {

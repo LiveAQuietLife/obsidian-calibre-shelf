@@ -20,8 +20,8 @@ function compareOrder(a, b) {
 
 async function readText(app, path) {
   try {
-    if (!(await app.vault.adapter.exists(path))) return null;
-    return await app.vault.adapter.read(path);
+    const file = app.vault.getFileByPath(path);
+    return file ? await app.vault.cachedRead(file) : null;
   } catch (e) {
     console.warn("Calibre Shelf: could not read", path, e);
     return null;
