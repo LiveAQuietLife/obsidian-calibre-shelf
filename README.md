@@ -13,7 +13,7 @@ Calibre Shelf is an independent plugin. It isn't affiliated with or endorsed by 
 - **A shelf of covers** (or a list), sorted by date added, title, author, date published or rating.
 - **Search** across title, author, tags, publisher, series, ISBN and description, with filters under the search box for format, tag, author, publisher, your own Calibre columns, year, rating and whether a book has a note.
 - **Book details**: cover, description, facts and tags. Click an author or tag to see their other books.
-- **Open books** inside Obsidian (PDF, and EPUB with [Finally A Reader](https://github.com/david-fcp/finally-a-reader)), or in your default app (AZW3, MOBI and the rest).
+- **Open books** inside Obsidian (PDF, and EPUB with [Finally A Reader](https://github.com/david-fcp/finally-a-reader)), or in your default app (AZW3, MOBI and the rest). If no app on your computer opens a format, Windows offers to pick one, or the shelf tells you so.
 - **Literature notes** made from your template, with your highlights in reading order, under chapter headings for EPUBs and with page links for PDFs. Run **Update highlights** any time; only the highlights section changes.
 - **Show in Calibre** opens Calibre at the book.
 - **Find a book…** from anywhere: Enter shows the details, Ctrl/Cmd+Enter opens the book.
@@ -80,7 +80,7 @@ Picks from the filter lists are exact matches, written as `tag:=…`. Several fo
 - **[Finally A Reader](https://github.com/david-fcp/finally-a-reader)** (recommended): highlights and notes in EPUBs and PDFs, kept in a small `.annotations.json` file beside the book. PDF highlights link to their page.
 - **Calibre's own viewer**: highlights saved to the book's `metadata.opf`.
 
-Other readers work for reading and for creating notes; their highlights just aren't brought in. Obsidian's built-in PDF viewer has no highlighter.
+Other readers work for reading and for creating notes; their highlights just aren't brought in. Obsidian's built-in PDF viewer has no highlighter. Highlights that live as links in your own notes (the way PDF++ works) aren't collected either; they stay where you put them, and you can keep them in the literature note outside the highlights section.
 
 ### Deleting a literature note keeps the book
 
@@ -110,9 +110,8 @@ All settings show up in Obsidian's settings search.
 
 - **No network requests.** The only outside links are to Calibre's website (in Help and settings) and `calibre://` links to the Calibre desktop app.
 - **Writes**: only literature notes (create, and replace the marked highlights section with `Vault.process`, plus `calibre-id` via `FileManager.processFrontMatter`) and the starter template when asked. Nothing in the Calibre library is ever written.
-- **Desktop only** (`isDesktopOnly: true`). It uses Electron's `shell.openExternal` for `calibre://` links and `shell.openPath` as a fallback for opening a book in the default app.
+- **Desktop only** (`isDesktopOnly: true`). It uses Electron's `shell.openExternal` for `calibre://` links and `shell.openPath` for opening a book in the default app (it reports failures, so the user gets a notice when no app opens a format).
 - **Undocumented Obsidian features**, each with a fallback:
-  - `app.openWithDefaultApp(path)`: opens AZW3, MOBI etc. in the default app (falls back to Electron's `shell.openPath`).
   - `app.showInFolder(path)`: "Show in system explorer" in a book's menu (otherwise a notice).
   - `app.viewRegistry.getTypeByExtension(ext)`: whether some plugin can show an EPUB inside Obsidian (otherwise EPUBs open in the default app).
 - **Wrapping `FileManager.promptForDeletion` and `FileManager.trashFile`** (`src/protect.js`). Both are public. While Obsidian deletes a note, `trashFile` skips files inside the Calibre library, so "Delete attachments when deleting files" can't remove a book from the library behind Calibre's back. The wrappers are removed on unload, and if another plugin has wrapped the same methods since, ours turns into a pass-through instead of breaking theirs.

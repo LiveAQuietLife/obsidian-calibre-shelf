@@ -206,7 +206,7 @@ class HelpModal extends Modal {
     sync.appendText(SYNC_WARNING + " ");
     sync.createEl("a", { text: "Calibre's advice", href: CALIBRE_SYNC_FAQ });
     c.createEl("p", { text: "Deleting a literature note: Obsidian may offer to delete the book too (Settings → Files and links → \"Delete attachments when deleting files\"), because the note links to it. Calibre Shelf keeps files in your Calibre library either way. To delete a book, delete it in Calibre." });
-    c.createEl("p", { text: "Highlights: Calibre Shelf currently supports highlights from Finally A Reader (recommended) and Calibre's own viewer. Other readers work for reading and for creating notes; their highlights just aren't brought in. Obsidian's built-in PDF viewer has no highlighter." });
+    c.createEl("p", { text: "Highlights: Calibre Shelf currently supports highlights from Finally A Reader (recommended) and Calibre's own viewer. Other readers work for reading and for creating notes; their highlights just aren't brought in. Obsidian's built-in PDF viewer has no highlighter. Highlights kept as links in your own notes (the way PDF++ works) aren't collected; keep them in the literature note outside the highlights section." });
   }
   onClose() { this.contentEl.empty(); }
 }

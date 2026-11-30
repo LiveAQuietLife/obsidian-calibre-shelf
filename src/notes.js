@@ -74,7 +74,7 @@ function buildFileName(author, title) {
 const REGION = /(?:%%|<!--) calibre-shelf:highlights start[\s\S]*?(?:%%|<!--) calibre-shelf:highlights end (?:%%|-->)/;
 const MARK_START = "%% calibre-shelf:highlights start %%";
 const MARK_END = "%% calibre-shelf:highlights end %%";
-const NO_HIGHLIGHTS = `_No highlights found. Calibre Shelf currently supports highlights from **Finally A Reader** and **Calibre's viewer**. Highlight there, then run "Update highlights". Anything you write outside this section is kept._`;
+const NO_HIGHLIGHTS = `_No highlights found. Calibre Shelf currently supports highlights from **Finally A Reader** and **Calibre's viewer**. Highlight there, then run "Update highlights". Highlights from other readers aren't brought in, but anything you write outside this section is kept._`;
 
 /** A line of someone's text that starts like markdown ("# 1", "- 5", "1. Intro", "> said") would otherwise become a heading, list or quote. */
 function escapeLineStart(line) {

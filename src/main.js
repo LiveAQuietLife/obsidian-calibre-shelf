@@ -318,12 +318,20 @@ class CalibreShelfPlugin extends Plugin {
     }
   }
 
+  /**
+   * Open a book in the computer's default app through Electron's shell.openPath, which reports failures
+   * (Obsidian's undocumented openWithDefaultApp fails silently). On Windows, a format with no app gets
+   * Windows' "Pick an app" box: openPath waits for it, and a cancel also returns "". Elsewhere it returns an error.
+   */
   openExternally(file) {
-    // openWithDefaultApp isn't in Obsidian's public API; Electron's shell is the fallback.
-    if (typeof this.app.openWithDefaultApp === "function") { void this.app.openWithDefaultApp(file.path); return; }
-    shell.openPath(this.app.vault.adapter.getFullPath(file.path)).then((err) => {
-      if (err) new Notice(`Can't open .${file.extension} files on this computer: ${err}`);
-    }, () => new Notice(`Can't open .${file.extension} files on this computer.`));
+    const ext = file.extension.toLowerCase();
+    const failed = (why) => {
+      console.warn("Calibre Shelf: could not open", file.path, why);
+      new Notice(`No app on this computer opens .${ext} files. Convert the book to EPUB in Calibre, or choose an app for .${ext} files in your system settings.`, 10000);
+    };
+    let path;
+    try { path = this.app.vault.adapter.getFullPath(file.path); } catch (e) { failed(e); return; }
+    shell.openPath(path).then((err) => { if (err) failed(err); }, failed);
   }
 
   showInFolder(path) {
