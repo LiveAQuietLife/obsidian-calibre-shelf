@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+
+# Build output: version folders (0.5.2/ …) and main.js. Releases carry main.js, manifest.json and styles.css.
+/[0-9]*.[0-9]*.[0-9]*/
+main.js
+
+# Local backups and working notes
+backups/
+src.bak-*/
+Session handoff*.md
+
+# Local settings for the build (install path)
+local.config.json
+
+# Planning notes (kept local for now)
+Bug list.md
+Calibre Shelf - Design and Future Work.md

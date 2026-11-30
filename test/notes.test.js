@@ -1,0 +1,136 @@
+// Tests for src/notes.js that don't need Obsidian. Run: node test/notes.test.js
+import assert from "node:assert";
+import { stubModules } from "./stub-modules.js";
+
+// Stand-ins for the parts of the obsidian module notes.js touches at load time or in these tests.
+const stub = {
+  Modal: class {}, Setting: class {}, Notice: class {}, TFile: class {}, Platform: {},
+  normalizePath: (p) => p.replace(/\\/g, "/").replace(/\/+/g, "/").replace(/^\/|\/$/g, "") || "/",
+  moment: () => ({ format: (f) => (f === "HH:mm" ? "09:05" : "2026-11-29") }),
+};
+stubModules({ obsidian: stub });
+const N = await import("../src/notes.js");
+
+let passed = 0;
+const test = async (name, fn) => {
+  try { await fn(); passed++; console.log("ok  ", name); } catch (e) { console.log("FAIL", name, "\n     ", e.message); process.exitCode = 1; }
+};
+
+(async () => {
+  await test("file names follow Book Import Check", () => {
+    assert.strictEqual(N.sortAuthor(["Kenneth L. Gentry Jr."]), "Gentry, Jr., Kenneth L.");
+    assert.strictEqual(N.sortAuthor(["Craig S. Keener", "John H. Walton"]), "Keener, Craig S. and John H. Walton");
+    assert.strictEqual(N.sortAuthor(["A B", "C D", "E F"]), "B, A");
+    assert.strictEqual(N.sortAuthor(["Bauckham, Richard(Author)"]), "Bauckham, Richard");
+    assert.strictEqual(N.buildFileName("Grubb, Norman Percy", "Rees Howells: Intercessor"), "Grubb, Norman Percy. Rees Howells—Intercessor");
+    assert.strictEqual(N.buildFileName("Gentry, Jr., Kenneth L.", "Before Jerusalem Fell"), "Gentry, Jr., Kenneth L. Before Jerusalem Fell");
+  });
+
+  await test("sidecar paths match Finally A Reader", () => {
+    assert.strictEqual(N.sidecarPath({ path: "a/b.epub", extension: "epub" }), "a/b.epub.annotations.json");
+    assert.strictEqual(N.sidecarPath({ path: "a/b.pdf", extension: "pdf" }), "a/b.annotations.json");
+    assert.strictEqual(N.sidecarPath({ path: "a/b.azw3", extension: "azw3" }), null);
+  });
+
+  await test("PDF highlights: reading order, page links, notes", async () => {
+    const pdf = { path: "calibre/X/Book.pdf", extension: "pdf" };
+    const files = {
+      "calibre/X/Book.annotations.json": JSON.stringify({
+        highlights: [
+          { text: "second  on page 12", rects: [{ page: 12, y: 0.5 }], note: "" },
+          { text: "first on page 12", rects: [{ page: 12, y: 0.1 }], note: "My thought\nline two" },
+          { text: "on page 3", rects: [{ page: 3, y: 0.9 }] },
+          { text: "   " },
+        ],
+        notes: [{ text: "# A loose note", page: 7, position: { x: 0, y: 0.2 } }],
+      }),
+    };
+    const app = { vault: { adapter: { exists: async (p) => p in files, read: async (p) => files[p] } } };
+    const sets = await N.readAnnotations(app, { files: [pdf] });
+    assert.deepStrictEqual(sets[0].items.map((i) => i.page), [3, 7, 12, 12]);
+    const md = N.renderHighlights(sets);
+    assert.ok(md.startsWith("%% calibre-shelf:highlights start %%\n"));
+    assert.ok(md.endsWith("\n%% calibre-shelf:highlights end %%"));
+    assert.ok(md.includes('- "on page 3" ([[calibre/X/Book.pdf#page=3|p. 3]])'));
+    assert.ok(md.includes('- "first on page 12" ([[calibre/X/Book.pdf#page=12|p. 12]])\n\t- My thought\n\t  line two'));
+    assert.ok(md.includes('- "second on page 12"'), "whitespace collapsed");
+    assert.ok(md.includes("- **Note:** \\# A loose note ([[calibre/X/Book.pdf#page=7|p. 7]])"), "markdown at line start escaped");
+    assert.ok(md.indexOf("first on page 12") < md.indexOf("second on page 12"));
+  });
+
+  await test("EPUB + PDF: one heading per format; none = placeholder", async () => {
+    const files = {
+      "b.epub.annotations.json": JSON.stringify({ highlights: [{ text: "later", epub: { start: [5, 10] } }, { text: "earlier", epub: { start: [3, 999] } }] }),
+      "b.annotations.json": JSON.stringify({ highlights: [{ text: "pdf one", rects: [{ page: 1, y: 0 }] }] }),
+    };
+    const app = { vault: { adapter: { exists: async (p) => p in files, read: async (p) => files[p] } } };
+    const sets = await N.readAnnotations(app, { files: [{ path: "b.epub", extension: "epub" }, { path: "b.pdf", extension: "pdf" }] });
+    const md = N.renderHighlights(sets);
+    assert.ok(md.includes("### From the EPUB") && md.includes("### From the PDF"));
+    assert.ok(md.indexOf("earlier") < md.indexOf("later"));
+    assert.ok(N.renderHighlights([]).includes("No highlights found"));
+  });
+
+  await test("Update highlights: old <!-- --> markers are replaced by %% %%; your text around them is kept", async () => {
+    const OLD = '<!-- calibre-shelf:highlights start · this section is replaced by "Update highlights"; write your own notes outside it -->\n- "stale"\n<!-- calibre-shelf:highlights end -->';
+    const notes = {
+      old: `# Book\n\nMy intro.\n\n## Highlights\n\n${OLD}\n\nMy closing thoughts.\n`,
+      fresh: "# Book\n\n%% calibre-shelf:highlights start %%\n- \"stale\"\n%% calibre-shelf:highlights end %%\n\nAfter.\n",
+    };
+    const files = { "b.annotations.json": JSON.stringify({ highlights: [{ text: "new one", rects: [{ page: 2, y: 0 }] }] }) };
+    const plugin = { app: {
+      vault: {
+        adapter: { exists: async (p) => p in files, read: async (p) => files[p] },
+        process: async (f, fn) => { notes[f.name] = fn(notes[f.name]); },
+      },
+      fileManager: { processFrontMatter: async () => {} },
+    } };
+    const book = { id: "9", files: [{ path: "b.pdf", extension: "pdf" }] };
+    for (const name of ["old", "fresh"]) {
+      const r = await N.updateHighlights(plugin, book, { name });
+      assert.strictEqual(r.added, false, `${name}: section found, not added again`);
+      assert.ok(!notes[name].includes("<!--") && !notes[name].includes("stale"), notes[name]);
+      assert.ok(notes[name].includes('%% calibre-shelf:highlights start %%\n- "new one" ([[b.pdf#page=2|p. 2]])\n%% calibre-shelf:highlights end %%'), notes[name]);
+    }
+    assert.ok(notes.old.startsWith("# Book\n\nMy intro.\n\n## Highlights\n\n%%") && notes.old.endsWith("%%\n\nMy closing thoughts.\n"));
+    assert.ok(notes.fresh.endsWith("%%\n\nAfter.\n"));
+  });
+
+  await test("templates: tokens, dates, frontmatter quoting, unknown tokens kept", () => {
+    const out = N.renderTemplate(
+      '---\ntitle: "{{title}}"\nyear: {{year}}\ncreated: {{date:YYYY-MM-DD}}T{{time:HH:mm}}\n---\n# {{title}}\n{{desc}}\n{{other}}',
+      { title: 'Say "Hi"\nthere', year: "1979", desc: "two\nlines" }
+    );
+    assert.ok(out.includes('title: "Say \\"Hi\\" there"'), out);
+    assert.ok(out.includes("year: 1979"));
+    assert.ok(out.includes("created: 2026-11-29T09:05"));
+    assert.ok(out.includes('# Say "Hi"\nthere'), "body is not escaped");
+    assert.ok(out.includes("two\nlines"));
+    assert.ok(out.includes("{{other}}"));
+  });
+
+  await test("EPUB chapter headings when the chapter changes", () => {
+    const set = { file: { path: "b.epub", extension: "epub" }, items: [
+      { kind: "highlight", text: "one", note: "", chapter: "Chapter 1" },
+      { kind: "highlight", text: "two", note: "", chapter: "Chapter 1" },
+      { kind: "note", text: "thought", chapter: "Chapter 2" },
+    ] };
+    const md = N.renderHighlights([set]);
+    assert.ok(md.includes('### Chapter 1\n\n- "one"\n- "two"\n\n### Chapter 2\n\n- **Note:** thought'), md);
+    assert.strictEqual((md.match(/### Chapter 1/g) || []).length, 1);
+  });
+
+  await test("custom columns are template tokens", () => {
+    const plugin = { settings: { libraryPath: "calibre", calibreLibraryId: "" }, bestFile: () => null, columns: [{ label: "category" }, { label: "shelf_name" }] };
+    const base = { id: "1", title: "T", authors: ["A B"], tags: [], formats: [], identifiers: {}, publisher: "", isbn: "", series: "", seriesIndex: "", language: "", description: "" };
+    const withCol = N.tokenValues(plugin, { ...base, custom: { category: { values: ["Commentary"] } } }, { highlights: "", count: 0 });
+    assert.strictEqual(withCol.category, "Commentary");
+    assert.strictEqual(withCol.shelf_name, "", "a column this book doesn't mention yet comes out empty");
+    const out = N.renderTemplate("---\nsource-type: {{category}}\n---\n[{{shelf_name}}]", withCol);
+    assert.ok(out.includes("source-type: Commentary") && out.includes("[]"), out);
+    const builtIn = N.tokenValues(plugin, { ...base, custom: { title: { values: ["Not this"] } } }, { highlights: "", count: 0 });
+    assert.strictEqual(builtIn.title, "T", "built-in tokens win");
+  });
+
+  console.log(`\n${passed} passed${process.exitCode ? ", some FAILED" : ""}`);
+})();

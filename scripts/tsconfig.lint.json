@@ -1,0 +1,15 @@
+// Lint-only TypeScript project, used by eslint.config.mjs to give src/ type information.
+// It lives in scripts/ (not at the root as jsconfig.json) so the community review scanner lints
+// src/ without types, as it does for any plugin written in JavaScript.
+{
+  "compilerOptions": {
+    "module": "ESNext",
+    "target": "ES2022",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "allowJs": true,
+    "noEmit": true,
+    "types": []
+  },
+  "include": ["../src/**/*.js"]
+}
