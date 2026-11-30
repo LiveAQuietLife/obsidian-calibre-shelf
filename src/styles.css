@@ -1,5 +1,7 @@
 /* Calibre Shelf */
-.calibre-shelf { display: flex; flex-direction: column; padding: 0 !important; container-type: inline-size; }
+.calibre-shelf { display: flex; flex-direction: column; container-type: inline-size; }
+/* No padding: more specific than Obsidian's ".workspace-leaf-content .view-content". */
+.workspace-leaf-content .view-content.calibre-shelf { padding: 0; }
 
 .calibre-shelf .cs-toolbar {
   display: flex; align-items: center; gap: 6px; padding: 8px 12px;
