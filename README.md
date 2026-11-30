@@ -6,7 +6,13 @@ Calibre does all the editing. The shelf only reads your library; it never change
 
 Calibre Shelf is an independent plugin. It isn't affiliated with or endorsed by Calibre or Finally A Reader.
 
-<!-- Screenshots: the shelf (grid), a filter dropdown, book details, a literature note. -->
+![The shelf: a grid of book covers with the search box and filter dropdowns above](images/shelf.jpg)
+
+![Filtering by author: the dropdown writes the filter into the search box](images/author-filter.jpg)
+
+![The side panel lists formats, tags, authors and publishers with counts](images/side-panel.jpg)
+
+![Book details: cover, facts, description, and buttons to open the book, create a literature note or show it in Calibre](images/book-details.jpg)
 
 ## What it does
 
