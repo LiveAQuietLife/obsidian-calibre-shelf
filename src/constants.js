@@ -11,8 +11,8 @@ const DEFAULTS = {
   layout: "grid",
   showFacets: false,
   query: "",
-  // Show in Calibre: blank = use the library folder's name; "_" = whichever library Calibre has open
-  calibreLibraryId: "",
+  // Show in Calibre: off = ask Calibre for the library by its folder's name; on = whichever library Calibre has open
+  useOpenLibrary: false,
   // Literature notes. Blank templatePath = the built-in template (DEFAULT_TEMPLATE in notes.js).
   notesFolder: "Literature notes",
   templatePath: "",

@@ -18,6 +18,13 @@ import { protectLibraryFiles } from "./protect.js";
 class CalibreShelfPlugin extends Plugin {
   async onload() {
     this.settings = Object.assign({}, DEFAULTS, await this.loadData());
+    // Before 0.6.4 Show in Calibre had a "Calibre library name" text setting; only "_" (the open library) is kept.
+    if ("calibreLibraryId" in this.settings) {
+      const old = this.settings.calibreLibraryId;
+      if (typeof old === "string" && old.trim() === "_") this.settings.useOpenLibrary = true;
+      delete this.settings.calibreLibraryId;
+      await this.saveSettings();
+    }
     this.books = [];
     this.byId = new Map();
     this.byPath = new Map();

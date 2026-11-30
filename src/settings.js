@@ -3,7 +3,7 @@
 // Obsidian's settings search. Parts that change while the tab is open (the libraries found, the
 // name links use, the starter template) are `render` rows, worked out each time the tab is drawn.
 import { PluginSettingTab, normalizePath } from "obsidian";
-import { libraryId, SYNC_WARNING, CALIBRE_SYNC_FAQ } from "./calibre.js";
+import { SYNC_WARNING, CALIBRE_SYNC_FAQ } from "./calibre.js";
 import { findLibraries } from "./library.js";
 import { TOKEN_HELP, DEFAULT_TEMPLATE } from "./notes.js";
 
@@ -82,20 +82,10 @@ class ShelfSettings extends PluginSettingTab {
         heading: "Show in Calibre",
         items: [
           {
-            name: "Calibre library name",
-            desc: "The name Calibre shows for this library. Leave blank to use the folder's name, or type _ for whichever library Calibre has open.",
-            aliases: ["library id", "calibre://"],
-            render: (setting) => {
-              const describe = () => setting.setDesc(
-                `The name Calibre shows for this library. Leave blank to use the folder's name, or type _ for whichever library Calibre has open. Links currently use: ${libraryId(this.plugin)}`
-              );
-              setting.addText((t) => t.setPlaceholder("(the library folder's name)").setValue(s.calibreLibraryId).onChange(async (v) => {
-                s.calibreLibraryId = v.trim();
-                await this.plugin.saveSettings();
-                describe();
-              }));
-              describe();
-            },
+            name: "Use the library Calibre has open",
+            desc: "Off: Calibre is asked for this library by its folder's name, which is right almost always. Turn on if Show in Calibre opens the wrong library or does nothing; Calibre then shows the book in whichever library it has open.",
+            aliases: ["calibre library name", "library id", "calibre://", "show in calibre"],
+            control: { type: "toggle", key: "useOpenLibrary" },
           },
         ],
       },

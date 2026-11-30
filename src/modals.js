@@ -154,9 +154,9 @@ class BookSuggest extends FuzzySuggestModal {
       { command: "↵", purpose: "show details" },
       { command: "ctrl ↵", purpose: "open book" },
     ]);
+    // Ctrl/Cmd+Enter picks the highlighted book too; onChooseItem sees the key and opens the book.
     this.scope.register(["Mod"], "Enter", (e) => {
-      const sel = this.chooser && this.chooser.values && this.chooser.values[this.chooser.selectedItem];
-      if (sel) { this.close(); void plugin.openFile(plugin.bestFile(sel.item)); }
+      this.selectActiveSuggestion(e);
       return false;
     });
   }
@@ -168,7 +168,8 @@ class BookSuggest extends FuzzySuggestModal {
     const b = match.item;
     el.createDiv({ cls: "cs-muted", text: [b.year, [...new Set(b.formats)].join(" ")].filter(Boolean).join(" · ") });
   }
-  onChooseItem(b) {
+  onChooseItem(b, evt) {
+    if (evt && (evt.ctrlKey || evt.metaKey)) { void this.plugin.openFile(this.plugin.bestFile(b)); return; }
     const leaf = this.app.workspace.getLeavesOfType(VIEW_TYPE)[0];
     new BookModal(this.plugin, b, leaf && leaf.view).open();
   }

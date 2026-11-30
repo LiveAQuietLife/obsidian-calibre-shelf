@@ -121,7 +121,7 @@ const test = async (name, fn) => {
   });
 
   await test("custom columns are template tokens", () => {
-    const plugin = { settings: { libraryPath: "calibre", calibreLibraryId: "" }, bestFile: () => null, columns: [{ label: "category" }, { label: "shelf_name" }] };
+    const plugin = { settings: { libraryPath: "calibre", useOpenLibrary: false }, bestFile: () => null, columns: [{ label: "category" }, { label: "shelf_name" }] };
     const base = { id: "1", title: "T", authors: ["A B"], tags: [], formats: [], identifiers: {}, publisher: "", isbn: "", series: "", seriesIndex: "", language: "", description: "" };
     const withCol = N.tokenValues(plugin, { ...base, custom: { category: { values: ["Commentary"] } } }, { highlights: "", count: 0 });
     assert.strictEqual(withCol.category, "Commentary");

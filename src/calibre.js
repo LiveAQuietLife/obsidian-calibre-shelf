@@ -12,10 +12,9 @@ function encodeLibraryId(name) {
   return `_hex_-${hex}`;
 }
 
-/** The library id Calibre uses in links: the setting, else the library folder's name. */
+/** The library id used in links: the library folder's name (Calibre names libraries after their folders), or "_" for whichever library Calibre has open. */
 function libraryId(plugin) {
-  const s = (plugin.settings.calibreLibraryId || "").trim();
-  if (s) return s === "_" ? "_" : encodeLibraryId(s);
+  if (plugin.settings.useOpenLibrary) return "_";
   const name = plugin.settings.libraryPath.split("/").filter(Boolean).pop() || "calibre";
   return encodeLibraryId(name);
 }
