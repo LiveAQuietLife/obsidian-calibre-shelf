@@ -1,0 +1,106 @@
+name: "Something isn't working"
+description: "Calibre Shelf shows something wrong, can't find or open a book, makes a wrong note, or throws an error."
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Thanks for taking the time. Please leave out anything private: a made-up book title that shows the problem is just as good."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What were you doing, what did Calibre Shelf do, and what did you expect instead?
+      placeholder: "I clicked Update highlights on a note and the highlights section came out empty…"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part of Calibre Shelf?
+      multiple: true
+      options:
+        - "The shelf (covers, list, sorting)"
+        - "Search or filters"
+        - "Finding my Calibre library"
+        - "Book details"
+        - "Opening a book"
+        - "Show in Calibre"
+        - "Literature notes (creating)"
+        - "Highlights or Update highlights"
+        - "Find a book"
+        - "Settings"
+        - "Something else"
+  - type: dropdown
+    id: highlights
+    attributes:
+      label: If it's about highlights, where were they made?
+      options:
+        - "Finally A Reader"
+        - "Calibre's viewer"
+        - "Another reader"
+        - "Not about highlights"
+  - type: dropdown
+    id: format
+    attributes:
+      label: Book format involved
+      multiple: true
+      options:
+        - "EPUB"
+        - "PDF"
+        - "AZW3"
+        - "MOBI"
+        - "Another format"
+        - "Not about one book"
+  - type: dropdown
+    id: data
+    attributes:
+      label: Was anything in your vault or Calibre library lost or changed that you didn't change?
+      description: The shelf should only read your library, and only write literature notes when you ask.
+      options:
+        - "No"
+        - "Yes, something was lost or changed"
+        - "Not sure"
+    validations:
+      required: true
+  - type: dropdown
+    id: sync
+    attributes:
+      label: Is the vault synced between devices?
+      options:
+        - "No"
+        - "Yes, with Obsidian Sync"
+        - "Yes, with iCloud, Dropbox, OneDrive or similar"
+        - "Yes, with Git or Syncthing"
+        - "Yes, another way"
+  - type: input
+    id: plugin-version
+    attributes:
+      label: Calibre Shelf version
+      description: Settings → Community plugins.
+    validations:
+      required: true
+  - type: input
+    id: obsidian-version
+    attributes:
+      label: Obsidian version
+      description: Settings → General.
+  - type: input
+    id: calibre-version
+    attributes:
+      label: Calibre version (optional)
+      description: Shown in Calibre's About box.
+  - type: dropdown
+    id: os
+    attributes:
+      label: Computer
+      multiple: true
+      options:
+        - "Windows"
+        - "macOS"
+        - "Linux"
+  - type: textarea
+    id: console
+    attributes:
+      label: Errors in the developer console (optional)
+      description: Ctrl+Shift+I (Cmd+Option+I on a Mac), then the Console tab. Copy any red lines that mention Calibre Shelf.
+      render: text
