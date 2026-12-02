@@ -101,6 +101,7 @@ Opens Calibre at the book, using Calibre's `calibre://` links. Calibre names a l
 - **Big edits in Calibre take a while to show.** Calibre writes each book's details to its `metadata.opf` file a little at a time in the background, so after changing many books at once it can take a few minutes for all of them to reach the shelf.
 - **Large libraries**: the shelf itself stays quick with tens of thousands of books (showing and sorting 100,000 takes about a third of a second). Each book is about three files in your vault (the book, its cover and `metadata.opf`), so a very large library mostly affects how long Obsidian takes to index the vault and how much there is to sync.
 - The shelf reads each book's `metadata.opf`, not Calibre's database, so it never touches `metadata.db`.
+- **A `#` in a book's title breaks links to it.** Calibre keeps `#` in folder and file names, and Obsidian can't link to a file whose path has one (it reads what follows as a heading). The book still shows, opens and gets a literature note, but the note's links to it won't work. Change the title in Calibre (e.g. "C Sharp in Depth") to fix it.
 
 ## Settings
 
