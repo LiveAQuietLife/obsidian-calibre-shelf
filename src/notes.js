@@ -83,6 +83,21 @@ function escapeLineStart(line) {
   return /^[#>+*\-=|`~]/.test(line) ? `\\${line}` : line;
 }
 
+/**
+ * A highlight is the book's own text, so nothing in it should turn into Markdown: *emphasis*, _emphasis_, `code`,
+ * [[links]], [x](links), [^footnotes], <tags>, ==marks==, ~~strike~~, %%comments%%, $math$ or #tags. Escaped
+ * characters still read as typed. Plain [brackets], common in scholarly quotes, stay as they are.
+ */
+function escapeInline(text) {
+  return text
+    .replace(/[\\*_`$]/g, "\\$&")
+    .replace(/\[(?=[[^])/g, "\\[")
+    .replace(/\](?=[([\]])/g, "\\]")
+    .replace(/<(?=[A-Za-z/!?])/g, "\\<")
+    .replace(/([=~%])(?=\1)/g, "\\$1")
+    .replace(/(^|\s|\()#(?=[^\s#])/g, "$1\\#");
+}
+
 function renderHighlights(sets) {
   const lines = [MARK_START];
   const withItems = sets.filter((s) => s.items.length);
@@ -102,7 +117,7 @@ function renderHighlights(sets) {
       }
       const at = (it.page ? ` ([[${set.file.path}#page=${it.page}|p. ${it.page}]])` : "") + label(it);
       if (it.kind === "highlight") {
-        lines.push(`- "${it.text}"${at}`);
+        lines.push(`- "${escapeInline(it.text)}"${at}`);
         if (it.note) {
           const noteLines = it.note.split(/\r?\n/).map(escapeLineStart);
           lines.push(`\t- ${noteLines[0]}`, ...noteLines.slice(1).map((l) => (l ? `\t  ${l}` : "")));
@@ -447,6 +462,6 @@ async function refreshHighlights(plugin, book) {
 }
 
 export {
-  flipName, sortAuthor, buildFileName, sidecarPath, readAnnotations, renderHighlights, renderTemplate, tokenValues,
+  flipName, sortAuthor, buildFileName, sidecarPath, readAnnotations, renderHighlights, escapeInline, renderTemplate, tokenValues,
   DEFAULT_TEMPLATE, TOKEN_HELP, titleKey, findNote, buildNoteIndex, bookForNote, createNote, updateHighlights, literatureNote, refreshHighlights, LitNoteModal,
 };

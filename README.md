@@ -90,7 +90,12 @@ Other readers work for reading and for creating notes; their highlights just are
 
 ### Deleting a literature note keeps the book
 
-A literature note links to its book. Obsidian's setting **Files and links → Delete attachments when deleting files** treats a file linked only from a deleted note as that note's attachment, so it may offer to delete the book too (or delete it without asking, if the setting is "Always"). Calibre Shelf keeps files in your Calibre library either way and tells you so. To delete a book, delete it in Calibre.
+A literature note links to its book. Obsidian's setting **Files and links → Delete attachments when deleting files** treats a file linked only from a deleted note as that note's attachment, so it would offer to delete the book too (or delete it without asking, if the setting is "Always"). Calibre Shelf keeps files in your Calibre library:
+
+- If the book is the note's only attachment, Obsidian's "Delete file attachments?" dialog doesn't appear. The note is deleted and the book stays.
+- If the note also has other attachments, such as a pasted image, the dialog appears as usual and may still list the book. Whatever you choose, the book stays.
+
+Either way a notice tells you the book was kept, with a **Show in Calibre** button. To delete a book, delete it in Calibre.
 
 ## Show in Calibre
 
@@ -127,6 +132,7 @@ Open an [issue](https://github.com/LiveAQuietLife/obsidian-calibre-shelf/issues/
 - **Undocumented Obsidian features**, each with a fallback:
   - `app.showInFolder(path)`: "Show in system explorer" in a book's menu (otherwise a notice).
   - `app.viewRegistry.getTypeByExtension(ext)`: whether some plugin can show an EPUB inside Obsidian (otherwise EPUBs open in the default app).
+  - `app.vault.config.deleteUnlinkedAttachments`: when every attachment of a note being deleted is a library book, it's set to `"never"` in memory for the synchronous start of `promptForDeletion` (where Obsidian reads it) and put back before that call returns. It's never saved. This only skips the attachments dialog; if Obsidian ever reads the setting later, the dialog shows again and the `trashFile` guard below still keeps the book.
 - **Wrapping `FileManager.promptForDeletion` and `FileManager.trashFile`** (`src/protect.js`). Both are public. While Obsidian deletes a note, `trashFile` skips files inside the Calibre library, so "Delete attachments when deleting files" can't remove a book from the library behind Calibre's back. The wrappers are removed on unload, and if another plugin has wrapped the same methods since, ours turns into a pass-through instead of breaking theirs.
 
 ## License

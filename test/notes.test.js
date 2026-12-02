@@ -153,5 +153,21 @@ const test = async (name, fn) => {
     assert.strictEqual(N.bookForNote(plugin, "Lit/c.md"), v2, "calibre-id wins");
   });
 
+  await test("highlight text is the book's: no Markdown inside it", () => {
+    const e = N.escapeInline;
+    assert.strictEqual(e("plain words, 50% off = fine"), "plain words, 50% off = fine");
+    assert.strictEqual(e("*faith* and _works_"), "\\*faith\\* and \\_works\\_");
+    assert.strictEqual(e("see [[Romans]] or `code`"), "see \\[[Romans\\]] or \\`code\\`");
+    assert.strictEqual(e("[a](b) and a note[^1]"), "[a\\](b) and a note\\[^1]");
+    assert.strictEqual(e("Armstrong [Tübingen: Mohr, 1962] 39; [sic]"), "Armstrong [Tübingen: Mohr, 1962] 39; [sic]", "plain brackets stay");
+    assert.strictEqual(e("a <b>bold</b> claim, 3 < 4"), "a \\<b>bold\\</b> claim, 3 < 4");
+    assert.strictEqual(e("==marked== ~~struck~~ %%hidden%%"), "\\==marked\\== \\~~struck\\~~ \\%%hidden\\%%");
+    assert.strictEqual(e("costs $5 and $10"), "costs \\$5 and \\$10");
+    assert.strictEqual(e("#tag here, (#also) but C# and # alone stay"), "\\#tag here, (\\#also) but C# and # alone stay");
+    assert.strictEqual(e("a\\b"), "a\\\\b");
+    const set = { file: { path: "calibre/A/B (1)/B.epub", extension: "epub" }, items: [{ kind: "highlight", text: "the *one* God", note: "", order: [1] }] };
+    assert.ok(N.renderHighlights([set]).includes('- "the \\*one\\* God"'));
+  });
+
   console.log(`\n${passed} passed${process.exitCode ? ", some FAILED" : ""}`);
 })();

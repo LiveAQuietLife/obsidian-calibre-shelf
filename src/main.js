@@ -64,7 +64,10 @@ class CalibreShelfPlugin extends Plugin {
 
     this.addSettingTab(new ShelfSettings(this.app, this));
     // Deleting a literature note mustn't delete its book (Obsidian's "Delete attachments when deleting files").
-    protectLibraryFiles(this, (path) => this.inLibrary(path));
+    protectLibraryFiles(this, (path) => this.inLibrary(path), {
+      bookFor: (file) => this.bookForPath(file.path),
+      show: (book) => openInCalibre(this, book),
+    });
     // Handy for checking things from the developer console
     this.parseOpf = parseOpf;
     this.epubToc = (file) => loadToc(this.app, file);

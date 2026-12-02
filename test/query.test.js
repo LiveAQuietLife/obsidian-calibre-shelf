@@ -48,4 +48,12 @@ test("note: and convert:", () => {
   assert.deepStrictEqual(find(books, "convert:yes"), ["Kindle"]);
 });
 
+test("descriptions: numeric, named and Windows-1252 entities decode once", () => {
+  assert.strictEqual(Q.stripHtml("<p>God&#8217;s word &#x2014; a &ldquo;study&rdquo;&#133;</p>"), "God’s word — a “study”…");
+  assert.strictEqual(Q.stripHtml("Paul&#146;s letter&#13;&#160;to Rome"), "Paul’s letter to Rome");
+  assert.strictEqual(Q.stripHtml("Tom &amp;amp; Jerry, &amp;lt;b&amp;gt;"), "Tom &amp; Jerry, &lt;b&gt;", "decoded once, not twice");
+  assert.strictEqual(Q.stripHtml("&unknown; &#0; &#xD800;"), "&unknown; &#0; &#xD800;", "left alone");
+  assert.strictEqual(Q.stripHtml("Kierkeg&#229;rd &amp; G&#246;del &#39;quoted&#39; &quot;x&quot;"), "Kierkegård & Gödel 'quoted' \"x\"");
+});
+
 console.log(`\n${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

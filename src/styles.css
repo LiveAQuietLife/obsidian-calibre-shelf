@@ -233,3 +233,6 @@
   font-size: var(--font-ui-small); color: var(--text-normal); text-align: left; }
 .cs-sync-warning p { margin: 0; flex: 1; }
 .cs-sync-warning button { flex-shrink: 0; }
+
+/* "kept in your Calibre library" notice */
+.notice .cs-notice-button { display: block; margin-top: var(--size-4-2); }

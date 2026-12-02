@@ -3,11 +3,31 @@
 // ---------- helpers ----------
 const fold = (s) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
+// Named entities seen in Calibre descriptions (publisher blurbs); numeric ones (&#8217; &#x2019;) are decoded too.
+const ENTITIES = {
+  nbsp: " ", amp: "&", lt: "<", gt: ">", quot: '"', apos: "'",
+  lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", sbquo: "‚", bdquo: "„", laquo: "«", raquo: "»",
+  ndash: "–", mdash: "—", hellip: "…", bull: "•", middot: "·", shy: "",
+  copy: "©", reg: "®", trade: "™", deg: "°", sect: "§", para: "¶", dagger: "†", Dagger: "‡",
+};
+// &#128;–&#159; in old Windows-made blurbs mean Windows-1252 characters (&#146; is an apostrophe), as browsers read them.
+const CP1252 = "€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008dŽ\u008f\u0090‘’“”•–—˜™š›œ\u009džŸ";
+
+/** Decode HTML entities in one pass, so "&amp;lt;" becomes "&lt;", not "<". Unknown ones are left as they are. */
+function decodeEntities(s) {
+  return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]*);/gi, (m, e) => {
+    if (e[0] === "#") {
+      const n = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      if (n >= 0x80 && n <= 0x9f) return CP1252[n - 0x80];
+      return n > 0 && n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff) ? String.fromCodePoint(n) : m;
+    }
+    return Object.prototype.hasOwnProperty.call(ENTITIES, e) ? ENTITIES[e] : m;
+  });
+}
+
 function stripHtml(html) {
   if (!html) return "";
-  return html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
-    .replace(/\s+/g, " ").trim();
+  return decodeEntities(html.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
 }
 
 function validDate(s) {
@@ -129,4 +149,4 @@ function quoteIfNeeded(s) {
   return /[\s"]/.test(s) ? `"${s.replace(/"/g, "")}"` : s;
 }
 
-export { fold, stripHtml, validDate, parseQuery, FIELD_ALIASES, OR_FIELDS, matchQuery, matchToken, filterToken, quoteIfNeeded, registerCustomFields };
+export { fold, stripHtml, decodeEntities, validDate, parseQuery, FIELD_ALIASES, OR_FIELDS, matchQuery, matchToken, filterToken, quoteIfNeeded, registerCustomFields };
