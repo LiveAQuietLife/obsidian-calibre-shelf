@@ -1,13 +1,15 @@
 // Calibre Shelf — calibre.js
 // Links into the Calibre desktop app, using its calibre:// link type:
 //   calibre://show-book/<library-id>/<book-id>
-// The library id is the library folder's name ("calibre" here). Calibre writes
-// names with characters other than letters, digits, - and _ as "_hex_-<hex>".
+// The library id is the library folder's name with spaces turned into underscores
+// ("Calibre Library" → "Calibre_Library"; Calibre's library_id_from_path). Names with
+// other characters than letters, digits and _ are sent as "_hex_-<hex>" (UTF-8 bytes).
 import { Notice } from "obsidian";
 import { shell } from "electron";
 
-function encodeLibraryId(name) {
-  if (/^[A-Za-z0-9_-]+$/.test(name)) return name;
+function encodeLibraryId(folderName) {
+  const name = folderName.replace(/ /g, "_");
+  if (/^[A-Za-z0-9_]+$/.test(name)) return name;
   const hex = Array.from(new TextEncoder().encode(name)).map((b) => b.toString(16).padStart(2, "0")).join("");
   return `_hex_-${hex}`;
 }

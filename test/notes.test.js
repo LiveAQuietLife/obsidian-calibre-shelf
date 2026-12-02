@@ -132,5 +132,26 @@ const test = async (name, fn) => {
     assert.strictEqual(builtIn.title, "T", "built-in tokens win");
   });
 
+  await test("notes without calibre-id: volumes with the same title and author are told apart, or not matched", () => {
+    const book = (id, title) => ({ id, title, authors: ["Douglas J. Moo"], identifiers: {} });
+    const v1 = book("1", "Romans: Volume 1"), v2 = book("2", "Romans: Volume 2"), other = book("3", "Galatians");
+    const books = [v1, v2, other];
+    const byTitle = new Map();
+    for (const b of books) { const k = N.titleKey(b.title); if (!byTitle.has(k)) byTitle.set(k, []); byTitle.get(k).push(b); }
+    const fms = {};
+    const plugin = {
+      settings: { notesFolder: "Lit" }, books, byId: new Map(books.map((b) => [b.id, b])), byTitle,
+      app: { metadataCache: { getCache: (p) => (p in fms ? { frontmatter: fms[p] } : null) } },
+    };
+    assert.strictEqual(N.bookForNote(plugin, "Lit/Moo, Douglas J. Romans—Volume 2.md"), v2, "file name picks the volume");
+    fms["Lit/a.md"] = { title: "Romans: Volume 1", author: "Douglas J. Moo" };
+    assert.strictEqual(N.bookForNote(plugin, "Lit/a.md"), v1, "frontmatter title picks the volume");
+    fms["Lit/b.md"] = { title: "Romans", author: "Douglas J. Moo" };
+    assert.strictEqual(N.bookForNote(plugin, "Lit/b.md"), null, "ambiguous: no match rather than the wrong volume");
+    assert.strictEqual(N.bookForNote(plugin, "Lit/Moo, Douglas J. Galatians.md"), other, "a single match still works");
+    fms["Lit/c.md"] = { "calibre-id": 2, title: "Romans" };
+    assert.strictEqual(N.bookForNote(plugin, "Lit/c.md"), v2, "calibre-id wins");
+  });
+
   console.log(`\n${passed} passed${process.exitCode ? ", some FAILED" : ""}`);
 })();

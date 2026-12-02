@@ -292,9 +292,19 @@ function bookForNote(plugin, path) {
   const folder = notesFolder(plugin);
   if (folder !== "/" && !path.startsWith(folder + "/")) return null;
   const basename = path.split("/").pop().replace(/\.md$/, "");
-  const candidates = plugin.byTitle.get(titleKey(fm.title || basename.replace(/^[^.]*\.\s*/, ""))) || [];
-  return candidates.find((b) => sameBook(b, fm, basename)) || null;
+  const noteTitle = fm.title || basename.replace(/^[^.]*\.\s*/, "");
+  const candidates = plugin.byTitle.get(titleKey(noteTitle)) || [];
+  const matches = candidates.filter((b) => sameBook(b, fm, basename));
+  if (matches.length <= 1) return matches[0] || null;
+  // Several books share the title before the subtitle and the author ("Romans: Volume 1", "Romans: Volume 2").
+  // Only the full title can tell them apart; if it doesn't, match none rather than risk the wrong book.
+  const full = fullTitleKey(noteTitle);
+  const exact = matches.filter((b) => fullTitleKey(b.title) === full);
+  return exact.length === 1 ? exact[0] : null;
 }
+
+/** The whole title, subtitle included, letters and digits only ("Romans: Volume 1" and the file name's "Romans—Volume 1" agree). */
+const fullTitleKey = (s) => fold(s || "").replace(/[^a-z0-9]/g, "");
 
 // ---------- create and update ----------
 async function createNote(plugin, book, { title, fileName, folder }) {
