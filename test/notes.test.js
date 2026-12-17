@@ -169,5 +169,62 @@ const test = async (name, fn) => {
     assert.ok(N.renderHighlights([set]).includes('- "the \\*one\\* God"'));
   });
 
+  await test("a lost end marker never costs the user's writing", async () => {
+    const S = "%% calibre-shelf:highlights start %%", E = "%% calibre-shelf:highlights end %%";
+    const notes = {
+      // An old start marker left behind above the user's essay, then a complete section added later.
+      leftover: `# Book\n\n${S}\n- "old"\n\nMY ESSAY\n\n## Highlights\n\n${S}\n- "stale"\n${E}\n`,
+      // A start marker with no end marker at all.
+      noEnd: `# Book\n\n${S}\n- "old"\n\nMY ESSAY\n`,
+    };
+    const files = { "b.annotations.json": JSON.stringify({ highlights: [{ text: "new one", rects: [{ page: 2, y: 0 }] }] }) };
+    let frontmatterTouched = 0;
+    const plugin = { app: {
+      vault: {
+        getFileByPath: (p) => (p in files ? { path: p } : null), cachedRead: async (f) => files[f.path],
+        process: async (f, fn) => { notes[f.name] = fn(notes[f.name]); },
+      },
+      fileManager: { processFrontMatter: async () => { frontmatterTouched++; } },
+    } };
+    const book = { id: "9", files: [{ path: "b.pdf", extension: "pdf" }] };
+
+    const r = await N.updateHighlights(plugin, book, { name: "leftover", basename: "leftover" });
+    assert.strictEqual(r.added, false);
+    assert.ok(notes.leftover.includes("MY ESSAY"), notes.leftover);
+    assert.ok(notes.leftover.includes('- "new one"') && !notes.leftover.includes("stale"), notes.leftover);
+    assert.ok(notes.leftover.startsWith(`# Book\n\n${S}\n- "old"\n\nMY ESSAY`), "the leftover start marker and essay are untouched");
+
+    const before = notes.noEnd;
+    frontmatterTouched = 0;
+    await assert.rejects(() => N.updateHighlights(plugin, book, { name: "noEnd", basename: "noEnd" }), /no end marker/);
+    assert.strictEqual(notes.noEnd, before, "note unchanged");
+    assert.strictEqual(frontmatterTouched, 0, "frontmatter unchanged");
+  });
+
+  await test("frontmatter titles that aren't text (title: 1776) match, never throw", () => {
+    assert.strictEqual(N.titleKey(1776), "1776");
+    assert.strictEqual(N.titleKey(null), "");
+    const b1776 = { id: "5", title: "1776", authors: ["David McCullough"], identifiers: {} };
+    const books = [b1776];
+    const fms = {
+      "Lit/x.md": { title: 1776, author: "David McCullough" },
+      "Lit/y.md": { title: ["a", "list"], author: 42 },
+      "Lit/z.md": { title: true },
+    };
+    const mdFiles = Object.keys(fms).map((path) => ({ path }));
+    const plugin = {
+      settings: { notesFolder: "Lit" }, books, byId: new Map([["5", b1776]]), byTitle: new Map([[N.titleKey("1776"), [b1776]]]),
+      app: {
+        vault: { getMarkdownFiles: () => mdFiles },
+        metadataCache: { getCache: (p) => ({ frontmatter: fms[p] }), getFileCache: (f) => ({ frontmatter: fms[f.path] }) },
+      },
+    };
+    assert.strictEqual(N.bookForNote(plugin, "Lit/x.md"), b1776);
+    assert.strictEqual(N.bookForNote(plugin, "Lit/y.md"), null);
+    assert.strictEqual(N.bookForNote(plugin, "Lit/z.md"), null);
+    const index = N.buildNoteIndex(plugin);
+    assert.strictEqual(index.get("5"), mdFiles[0]);
+  });
+
   console.log(`\n${passed} passed${process.exitCode ? ", some FAILED" : ""}`);
 })();

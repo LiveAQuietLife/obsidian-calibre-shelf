@@ -1,7 +1,8 @@
 // Calibre Shelf — query.js
 
 // ---------- helpers ----------
-const fold = (s) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+// String(): frontmatter values can be numbers (title: 1776) or lists, not only text.
+const fold = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 // Named entities seen in Calibre descriptions (publisher blurbs); numeric ones (&#8217; &#x2019;) are decoded too.
 const ENTITIES = {
@@ -95,7 +96,8 @@ function filterToken(field, value) {
   return `${field}:=${quoteIfNeeded(value)}`;
 }
 
-const FIELD_ALIASES = {
+// No prototype, so typed field names like "constructor:" or "toString:" are unknown fields, not Object's methods.
+const FIELD_ALIASES = Object.assign(Object.create(null), {
   title: "title", t: "title",
   author: "authors", authors: "authors", a: "authors", by: "authors",
   tag: "tags", tags: "tags", subject: "tags",
@@ -109,7 +111,7 @@ const FIELD_ALIASES = {
   rating: "rating", stars: "rating",
   note: "note", notes: "note",
   convert: "convert",
-};
+});
 
 const READABLE = ["PDF", "EPUB"];
 const yes = (v) => /^(y|yes|true|1)$/.test(v);
@@ -122,7 +124,7 @@ function matchToken(book, tok) {
   } else if (f === "rating") {
     hit = book.rating >= parseFloat(tok.value || "0");
   } else if (f.startsWith("c:")) {
-    const v = (book._f.custom && book._f.custom[f.slice(2)]) || [];
+    const v = (book._f.custom && Object.hasOwn(book._f.custom, f.slice(2)) && book._f.custom[f.slice(2)]) || [];
     hit = v.some(tok.exact ? (x) => x === tok.value : (x) => x.includes(tok.value));
   } else if (f === "note") {
     // book.hasNote is kept up to date by the plugin's note index

@@ -31,7 +31,8 @@ function parseOpf(xml, opfFile, columns = null) {
   const authorSort = (all("creator")[0] && all("creator")[0].getAttribute("opf:file-as")) || authors[0] || "";
 
   // Calibre "your own columns" (custom columns): calibre:user_metadata:#label → JSON with name, datatype, #value#
-  const custom = {};
+  // No prototype: a column labelled e.g. "constructor" must not find Object's method instead of nothing.
+  const custom = Object.create(null);
   for (const [k, raw] of Object.entries(meta)) {
     const m = /^calibre:user_metadata:#(.+)$/.exec(k);
     if (!m) continue;
@@ -85,7 +86,7 @@ function parseOpf(xml, opfFile, columns = null) {
     language: fold(book.language),
     isbn: fold(book.isbn),
     description: fold(stripHtml(description)),
-    custom: Object.fromEntries(Object.entries(custom).map(([k, c]) => [k, c.values.map(fold)])),
+    custom: Object.assign(Object.create(null), Object.fromEntries(Object.entries(custom).map(([k, c]) => [k, c.values.map(fold)]))),
   };
   const customHay = Object.entries(custom).filter(([, c]) => c.datatype !== "comments").flatMap(([k]) => book._f.custom[k]);
   book._hay = [book._f.title, ...book._f.authors, ...book._f.tags, book._f.publisher, book._f.series,

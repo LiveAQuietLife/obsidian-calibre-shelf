@@ -56,4 +56,17 @@ test("descriptions: numeric, named and Windows-1252 entities decode once", () =>
   assert.strictEqual(Q.stripHtml("Kierkeg&#229;rd &amp; G&#246;del &#39;quoted&#39; &quot;x&quot;"), "Kierkegård & Gödel 'quoted' \"x\"");
 });
 
+test("field names that are Object methods are just unknown fields", () => {
+  const books = [book("Alpha"), book("constructor:x is in this title")];
+  for (const q of ["constructor:x", "toString:x", "valueOf:1", "hasOwnProperty:a", "__proto__:a", "-constructor:x"]) {
+    assert.doesNotThrow(() => find(books, q), q);
+  }
+  assert.deepStrictEqual(find(books, "constructor:x"), ["constructor:x is in this title"], "searched as plain text, like other unknown fields");
+  assert.strictEqual(Q.parseQuery("toString:x")[0].key, null);
+  const fields = Q.registerCustomFields([{ label: "constructor", multiple: false }]);
+  assert.strictEqual(fields.constructor, "constructor", "a column may be labelled constructor");
+  assert.deepStrictEqual(find([book("C", { custom: { constructor: { values: ["Yes"] } } }), book("D")], "constructor:yes"), ["C"]);
+  Q.registerCustomFields([]);
+});
+
 console.log(`\n${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

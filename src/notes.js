@@ -71,7 +71,10 @@ function buildFileName(author, title) {
 // ---------- the highlights section ----------
 // Obsidian comments (%% … %%) mark the section, so they're hidden in Live Preview and Reading view.
 // Notes made before 0.5.1 used HTML comments (<!-- … -->); those are still found and switched over on update.
-const REGION = /(?:%%|<!--) calibre-shelf:highlights start[\s\S]*?(?:%%|<!--) calibre-shelf:highlights end (?:%%|-->)/;
+// A section never runs across another start marker: if an end marker was lost, a leftover start marker earlier
+// in the note must not pull the user's writing below it into the section (and so out of the note) on update.
+const START = /(?:%%|<!--) calibre-shelf:highlights start/;
+const REGION = /(?:%%|<!--) calibre-shelf:highlights start(?:(?!(?:%%|<!--) calibre-shelf:highlights start)[\s\S])*?(?:%%|<!--) calibre-shelf:highlights end (?:%%|-->)/;
 const MARK_START = "%% calibre-shelf:highlights start %%";
 const MARK_END = "%% calibre-shelf:highlights end %%";
 const NO_HIGHLIGHTS = `_No highlights found. Calibre Shelf currently supports highlights from **Finally A Reader** and **Calibre's viewer**. Highlight there, then run "Update highlights". Highlights from other readers aren't brought in, but anything you write outside this section is kept._`;
@@ -262,7 +265,8 @@ async function loadTemplate(plugin) {
 }
 
 // ---------- finding a book's note ----------
-const titleKey = (s) => fold((s || "").split(/[:—–]/)[0]).replace(/[^a-z0-9]/g, "");
+// String(): a hand-made note's frontmatter title can be a number (title: 1776).
+const titleKey = (s) => fold(String(s ?? "").split(/[:—–]/)[0]).replace(/[^a-z0-9]/g, "");
 
 /** The book's literature note, if there is one: by calibre-id / calibre-uuid in frontmatter, else by title and author in the notes folder. */
 function findNote(plugin, book) {
@@ -319,7 +323,7 @@ function bookForNote(plugin, path) {
 }
 
 /** The whole title, subtitle included, letters and digits only ("Romans: Volume 1" and the file name's "Romans—Volume 1" agree). */
-const fullTitleKey = (s) => fold(s || "").replace(/[^a-z0-9]/g, "");
+const fullTitleKey = (s) => fold(s).replace(/[^a-z0-9]/g, "");
 
 // ---------- create and update ----------
 async function createNote(plugin, book, { title, fileName, folder }) {
@@ -340,12 +344,18 @@ async function updateHighlights(plugin, book, file) {
   const sets = await readAnnotations(plugin.app, book);
   const count = countAnnotations(sets);
   const block = renderHighlights(sets);
-  let added = false;
+  let added = false, broken = false;
   await plugin.app.vault.process(file, (text) => {
     if (REGION.test(text)) return text.replace(REGION, () => block);
+    // A start marker with no end marker after it: we can't tell where the old highlights stop, so change nothing.
+    if (START.test(text)) { broken = true; return text; }
     added = true;
     return `${text.replace(/\s+$/, "")}\n\n## Highlights\n\n${block}\n`;
   });
+  if (broken) {
+    throw new Error(`"${file.basename}" has the start of a highlights section but no end marker, so nothing was changed. ` +
+      `Put "${MARK_END}" back after the old highlights (or delete the start marker), then update again.`);
+  }
   await plugin.app.fileManager.processFrontMatter(file, (fm) => {
     if (fm["calibre-id"] == null && /^\d+$/.test(String(book.id))) fm["calibre-id"] = Number(book.id);
   });
@@ -418,8 +428,7 @@ class LitNoteModal extends Modal {
       const add = b.createEl("button", { cls: "mod-cta", text: "Add highlights to it" });
       add.onclick = async () => {
         this.close();
-        const r = await updateHighlights(this.plugin, this.book, existing);
-        new Notice(`${r.count} highlight${r.count === 1 ? "" : "s"} ${r.added ? "added to" : "updated in"} ${existing.basename}`);
+        await updateAndReport(this.plugin, this.book, existing);
         await openNote(this.plugin, existing);
       };
       return;
@@ -457,8 +466,18 @@ async function literatureNote(plugin, book) {
 async function refreshHighlights(plugin, book) {
   const file = findNote(plugin, book);
   if (!file) { new LitNoteModal(plugin, book).open(); return; }
-  const r = await updateHighlights(plugin, book, file);
-  new Notice(`${r.count} highlight${r.count === 1 ? "" : "s"} ${r.added ? "added to" : "updated in"} ${file.basename}`);
+  await updateAndReport(plugin, book, file);
+}
+
+/** Update the note's highlights and say how it went, including why nothing changed (e.g. a missing end marker). */
+async function updateAndReport(plugin, book, file) {
+  try {
+    const r = await updateHighlights(plugin, book, file);
+    new Notice(`${r.count} highlight${r.count === 1 ? "" : "s"} ${r.added ? "added to" : "updated in"} ${file.basename}`);
+  } catch (e) {
+    console.error("Calibre Shelf: could not update highlights", e);
+    new Notice(`Calibre Shelf: ${e instanceof Error ? e.message : String(e)}`, 15000);
+  }
 }
 
 export {
